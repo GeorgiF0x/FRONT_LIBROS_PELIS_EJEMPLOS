@@ -1,0 +1,111 @@
+---
+export const prerender = true;
+
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Crear Cuenta">
+  <div class="flex justify-center items-center min-h-[60vh]">
+    <div class="w-full max-w-md bg-dark-900 rounded-2xl p-8 border border-dark-800">
+      <h1 class="text-2xl font-bold text-center mb-8">Crear Cuenta</h1>
+
+      <!-- Message container -->
+      <div id="auth-message" class="hidden mb-4 p-4 rounded-lg text-sm"></div>
+
+      <!-- Register Form -->
+      <form id="register-form" class="space-y-5">
+        <div>
+          <label for="username" class="block text-sm text-dark-400 mb-2">Nombre de usuario</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            required
+            placeholder="tunombre"
+            class="input"
+          />
+        </div>
+
+        <div>
+          <label for="email" class="block text-sm text-dark-400 mb-2">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            placeholder="tu@email.com"
+            class="input"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block text-sm text-dark-400 mb-2">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            minlength="6"
+            placeholder="••••••••"
+            class="input"
+          />
+          <p class="text-dark-500 text-xs mt-1">Mínimo 6 caracteres</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full">
+          Crear Cuenta
+        </button>
+      </form>
+
+      <!-- Switch to login -->
+      <p class="text-center mt-6 text-dark-400">
+        ¿Ya tienes cuenta?
+        <a href="/login" class="text-primary hover:underline">Inicia sesión</a>
+      </p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { supabase } from '../lib/supabase';
+
+  const form = document.getElementById('register-form') as HTMLFormElement;
+  const messageEl = document.getElementById('auth-message') as HTMLDivElement;
+
+  function showMessage(text: string, isError: boolean) {
+    messageEl.textContent = text;
+    messageEl.className = `mb-4 p-4 rounded-lg text-sm ${
+      isError
+        ? 'bg-red-500/10 border border-red-500/50 text-red-400'
+        : 'bg-green-500/10 border border-green-500/50 text-green-400'
+    }`;
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const username = (document.getElementById('username') as HTMLInputElement).value;
+    const email = (document.getElementById('email') as HTMLInputElement).value;
+    const password = (document.getElementById('password') as HTMLInputElement).value;
+
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { username },
+      },
+    });
+
+    if (error) {
+      showMessage(error.message, true);
+    } else {
+      showMessage('¡Cuenta creada! Revisa tu email para confirmar.', false);
+    }
+  });
+
+  // Check if already authenticated
+  (async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) window.location.href = '/profile';
+  })();
+</script>

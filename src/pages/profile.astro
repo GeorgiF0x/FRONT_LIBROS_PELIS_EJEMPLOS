@@ -1,0 +1,123 @@
+---
+export const prerender = true;
+
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Mi Perfil">
+  <div class="max-w-4xl mx-auto">
+    <!-- Profile Header -->
+    <div id="profile-container" class="bg-dark-900 rounded-2xl p-8 border border-dark-800 mb-8">
+      <div class="flex items-center gap-6 mb-6">
+        <div class="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center text-3xl">
+          👤
+        </div>
+        <div>
+          <h1 id="username" class="text-2xl font-bold">Cargando...</h1>
+          <p id="email" class="text-dark-400">-</p>
+        </div>
+      </div>
+
+      <div class="flex gap-4">
+        <button id="logout-btn" class="btn btn-secondary">
+          Cerrar Sesión
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loading" class="text-center py-12">
+      <p class="text-dark-400">Cargando perfil...</p>
+    </div>
+
+    <!-- Not authenticated state -->
+    <div id="not-auth" class="hidden text-center py-12 bg-dark-900 rounded-2xl border border-dark-800">
+      <p class="text-dark-400 mb-4">Debes iniciar sesión para ver tu perfil</p>
+      <a href="/login" class="btn btn-primary">Iniciar Sesión</a>
+    </div>
+
+    <!-- User's Watchlist -->
+    <section id="watchlist-section" class="hidden">
+      <h2 class="text-xl font-bold mb-4">📚 Mi Lista</h2>
+      <div id="watchlist" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <!-- Filled dynamically -->
+      </div>
+      <p id="empty-watchlist" class="hidden text-dark-400 text-center py-8">
+        Tu lista está vacía. ¡Explora contenido y añádelo!
+      </p>
+    </section>
+
+    <!-- User's Ratings -->
+    <section id="ratings-section" class="hidden mt-8">
+      <h2 class="text-xl font-bold mb-4">⭐ Mis Valoraciones</h2>
+      <div id="ratings" class="space-y-4">
+        <!-- Filled dynamically -->
+      </div>
+      <p id="empty-ratings" class="hidden text-dark-400 text-center py-8">
+        Aún no has valorado ningún contenido.
+      </p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { supabase } from '../lib/supabase';
+  import { getWatchlist, getMyProfile } from '../lib/api';
+
+  const profileContainer = document.getElementById('profile-container');
+  const loadingEl = document.getElementById('loading');
+  const notAuthEl = document.getElementById('not-auth');
+  const usernameEl = document.getElementById('username');
+  const emailEl = document.getElementById('email');
+  const logoutBtn = document.getElementById('logout-btn');
+  const watchlistSection = document.getElementById('watchlist-section');
+  const watchlistEl = document.getElementById('watchlist');
+  const emptyWatchlist = document.getElementById('empty-watchlist');
+
+  async function loadProfile() {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    loadingEl?.classList.add('hidden');
+
+    if (!session) {
+      profileContainer?.classList.add('hidden');
+      notAuthEl?.classList.remove('hidden');
+      return;
+    }
+
+    // Show profile
+    try {
+      const profile = await getMyProfile();
+      if (usernameEl) usernameEl.textContent = profile.username || 'Usuario';
+      if (emailEl) emailEl.textContent = profile.email;
+
+      // Load watchlist
+      watchlistSection?.classList.remove('hidden');
+      const watchlistData = await getWatchlist(session.user.id, 0, 10);
+
+      if (watchlistData.content && watchlistData.content.length > 0) {
+        if (watchlistEl) {
+          watchlistEl.innerHTML = watchlistData.content.map((item: any) => `
+            <a href="/content/${item.id}" class="card block">
+              <img src="${item.coverImageUrl || '/placeholder.jpg'}" alt="${item.title}" class="w-full aspect-[2/3] object-cover" />
+              <div class="p-3">
+                <h3 class="font-medium truncate">${item.title}</h3>
+              </div>
+            </a>
+          `).join('');
+        }
+      } else {
+        emptyWatchlist?.classList.remove('hidden');
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  }
+
+  logoutBtn?.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = '/login';
+  });
+
+  loadProfile();
+</script>

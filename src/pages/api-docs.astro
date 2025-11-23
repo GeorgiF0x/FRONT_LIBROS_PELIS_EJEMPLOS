@@ -1,0 +1,767 @@
+---
+export const prerender = true;
+
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Arquitectura API REST">
+  <div class="max-w-6xl mx-auto">
+    <div class="mb-12 text-center">
+      <h1 class="text-3xl md:text-4xl font-bold mb-4">Arquitectura API REST</h1>
+      <p class="text-dark-400 text-lg">
+        Diagrama explicativo de endpoints CRUD vs Logica de Negocio
+      </p>
+    </div>
+
+    <!-- Diagrama Principal -->
+    <section class="mb-16">
+      <h2 class="text-2xl font-bold mb-6 text-center">Flujo de Comunicacion</h2>
+
+      <div class="diagram-container bg-dark-900 rounded-2xl p-8 border border-dark-800">
+        <!-- Fila superior: Cliente -->
+        <div class="flex justify-center mb-8">
+          <div class="diagram-box client">
+            <div class="icon">🖥️</div>
+            <div class="label">Frontend (Astro)</div>
+            <div class="sublabel">Cliente Web</div>
+          </div>
+        </div>
+
+        <!-- Flechas hacia abajo -->
+        <div class="flex justify-center mb-4">
+          <div class="arrow-down">
+            <span class="arrow-label">HTTP Requests</span>
+          </div>
+        </div>
+
+        <!-- API Gateway -->
+        <div class="flex justify-center mb-8">
+          <div class="diagram-box api">
+            <div class="icon">🚀</div>
+            <div class="label">Spring Boot API</div>
+            <div class="sublabel">Puerto 8080</div>
+          </div>
+        </div>
+
+        <!-- Bifurcacion -->
+        <div class="flex justify-center gap-4 mb-4">
+          <div class="branch-line left"></div>
+          <div class="branch-line right"></div>
+        </div>
+
+        <!-- Dos tipos de endpoints -->
+        <div class="grid md:grid-cols-2 gap-8 mb-8">
+          <!-- CRUD -->
+          <div class="endpoint-group crud">
+            <div class="group-header">
+              <span class="badge crud">CRUD</span>
+              <h3>Operaciones Basicas</h3>
+            </div>
+            <div class="endpoint-list">
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/content</code>
+                <span class="desc">Listar</span>
+              </div>
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>{"/api/content/{id}"}</code>
+                <span class="desc">Obtener uno</span>
+              </div>
+              <div class="endpoint">
+                <span class="method post">POST</span>
+                <code>/api/content</code>
+                <span class="desc">Crear</span>
+              </div>
+              <div class="endpoint">
+                <span class="method put">PUT</span>
+                <code>{"/api/content/{id}"}</code>
+                <span class="desc">Actualizar</span>
+              </div>
+              <div class="endpoint">
+                <span class="method delete">DEL</span>
+                <code>{"/api/content/{id}"}</code>
+                <span class="desc">Eliminar</span>
+              </div>
+            </div>
+            <div class="group-footer">
+              <p>Mapeo directo a base de datos</p>
+            </div>
+          </div>
+
+          <!-- Logica de Negocio -->
+          <div class="endpoint-group business">
+            <div class="group-header">
+              <span class="badge business">LOGICA</span>
+              <h3>Operaciones Inteligentes</h3>
+            </div>
+            <div class="endpoint-list">
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/discover/search</code>
+                <span class="desc">Busqueda</span>
+              </div>
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/discover/trending</code>
+                <span class="desc">Tendencias</span>
+              </div>
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/discover/top-rated</code>
+                <span class="desc">Mejor valorados</span>
+              </div>
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>{"/api/discover/{id}/stats"}</code>
+                <span class="desc">Estadisticas</span>
+              </div>
+              <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>{"/api/discover/{id}/recommendations"}</code>
+                <span class="desc">Recomendaciones</span>
+              </div>
+            </div>
+            <div class="group-footer">
+              <p>Procesan datos + Aplican algoritmos</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Base de datos -->
+        <div class="flex justify-center">
+          <div class="diagram-box database">
+            <div class="icon">🗄️</div>
+            <div class="label">PostgreSQL (Supabase)</div>
+            <div class="sublabel">Base de Datos</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explicacion CRUD vs Logica -->
+    <section class="mb-16">
+      <h2 class="text-2xl font-bold mb-6">CRUD vs Logica de Negocio</h2>
+
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="info-card crud-card">
+          <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <span class="text-2xl">📦</span> CRUD Basico
+          </h3>
+          <p class="text-dark-300 mb-4">
+            <strong>Create, Read, Update, Delete</strong> - Operaciones que mapean directamente
+            a la base de datos sin transformacion.
+          </p>
+          <div class="code-example">
+            <pre><code>// Obtener contenido por ID
+GET /api/content/123
+
+// SQL equivalente:
+SELECT * FROM content WHERE id = '123'</code></pre>
+          </div>
+          <ul class="feature-list mt-4">
+            <li>Sin procesamiento adicional</li>
+            <li>Respuesta directa de BD</li>
+            <li>Operaciones atomicas</li>
+            <li>Ideal para paneles admin</li>
+          </ul>
+        </div>
+
+        <div class="info-card business-card">
+          <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <span class="text-2xl">🧠</span> Logica de Negocio
+          </h3>
+          <p class="text-dark-300 mb-4">
+            Operaciones que <strong>procesan, filtran, calculan o transforman</strong> datos
+            antes de devolverlos.
+          </p>
+          <div class="code-example">
+            <pre><code>// Obtener tendencias
+GET /api/discover/trending
+
+// Proceso interno:
+1. Buscar ratings ultimos 7 dias
+2. Agrupar por contenido
+3. Calcular score de tendencia
+4. Ordenar y paginar resultado</code></pre>
+          </div>
+          <ul class="feature-list mt-4">
+            <li>Multiples consultas a BD</li>
+            <li>Algoritmos y calculos</li>
+            <li>Agregaciones complejas</li>
+            <li>Ideal para usuarios finales</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detalle de cada endpoint de logica de negocio -->
+    <section class="mb-16">
+      <h2 class="text-2xl font-bold mb-6">Detalle: Endpoints de Logica de Negocio</h2>
+
+      <!-- Trending -->
+      <div class="process-card mb-8">
+        <div class="process-header">
+          <span class="method get">GET</span>
+          <code>/api/discover/trending</code>
+          <span class="process-title">Sistema de Tendencias</span>
+        </div>
+        <div class="process-body">
+          <div class="process-diagram">
+            <div class="process-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Filtrar por tiempo</h4>
+                <p>Obtener ratings de los ultimos 7 dias</p>
+                <code class="sql">WHERE created_at > NOW() - INTERVAL '7 days'</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Agrupar y contar</h4>
+                <p>Contar actividad por contenido</p>
+                <code class="sql">GROUP BY content_id, COUNT(*)</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Ordenar</h4>
+                <p>Mayor actividad primero</p>
+                <code class="sql">ORDER BY activity_count DESC</code>
+              </div>
+            </div>
+          </div>
+          <div class="process-result">
+            <strong>Resultado:</strong> Lista de contenido ordenado por popularidad reciente,
+            no por rating historico.
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Rated -->
+      <div class="process-card mb-8">
+        <div class="process-header">
+          <span class="method get">GET</span>
+          <code>/api/discover/top-rated</code>
+          <span class="process-title">Mejor Valorados</span>
+        </div>
+        <div class="process-body">
+          <div class="process-diagram">
+            <div class="process-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Calcular promedio</h4>
+                <p>Media de todas las valoraciones</p>
+                <code class="sql">AVG(score) as average_score</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Filtrar minimos</h4>
+                <p>Minimo de valoraciones requeridas</p>
+                <code class="sql">HAVING COUNT(*) >= 2</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Ordenar</h4>
+                <p>Mayor puntuacion primero</p>
+                <code class="sql">ORDER BY average_score DESC</code>
+              </div>
+            </div>
+          </div>
+          <div class="process-result">
+            <strong>Resultado:</strong> Evita que contenido con 1 sola valoracion de 5 estrellas
+            aparezca primero que uno con 100 valoraciones y media de 4.8.
+          </div>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="process-card mb-8">
+        <div class="process-header">
+          <span class="method get">GET</span>
+          <code>/api/discover/search?type=MOVIE&title=Matrix&year=1999</code>
+          <span class="process-title">Busqueda Avanzada</span>
+        </div>
+        <div class="process-body">
+          <div class="process-diagram">
+            <div class="process-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Parsear parametros</h4>
+                <p>Extraer filtros de la URL</p>
+                <code class="sql">type, title, genreId, year</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Construir query dinamica</h4>
+                <p>Solo filtros presentes</p>
+                <code class="sql">WHERE type = ? AND title LIKE ?</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>JOIN con generos</h4>
+                <p>Si se filtra por genero</p>
+                <code class="sql">JOIN content_genres ON ...</code>
+              </div>
+            </div>
+          </div>
+          <div class="process-result">
+            <strong>Resultado:</strong> Query dinamica que solo aplica los filtros proporcionados,
+            permitiendo busquedas flexibles.
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="process-card mb-8">
+        <div class="process-header">
+          <span class="method get">GET</span>
+          <code>{"/api/discover/{id}/recommendations"}</code>
+          <span class="process-title">Sistema de Recomendaciones</span>
+        </div>
+        <div class="process-body">
+          <div class="process-diagram">
+            <div class="process-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Obtener generos</h4>
+                <p>Del contenido actual</p>
+                <code class="sql">SELECT genre_id FROM content_genres</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Buscar similares</h4>
+                <p>Mismo genero, distinto ID</p>
+                <code class="sql">WHERE genre_id IN (...) AND id != ?</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Ordenar por relevancia</h4>
+                <p>Mejor valorados primero</p>
+                <code class="sql">ORDER BY average_score DESC LIMIT 5</code>
+              </div>
+            </div>
+          </div>
+          <div class="process-result">
+            <strong>Resultado:</strong> Lista de contenido similar basado en generos compartidos,
+            priorizando los mejor valorados.
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="process-card mb-8">
+        <div class="process-header">
+          <span class="method get">GET</span>
+          <code>{"/api/discover/{id}/stats"}</code>
+          <span class="process-title">Estadisticas Agregadas</span>
+        </div>
+        <div class="process-body">
+          <div class="process-diagram">
+            <div class="process-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Calcular metricas</h4>
+                <p>Agregaciones multiples</p>
+                <code class="sql">AVG(score), COUNT(*), MIN, MAX</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Distribucion</h4>
+                <p>Contar por cada estrella</p>
+                <code class="sql">GROUP BY score (1-5 estrellas)</code>
+              </div>
+            </div>
+            <div class="process-arrow">→</div>
+            <div class="process-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Formatear respuesta</h4>
+                <p>DTO estructurado</p>
+                <code class="sql">{"{ avg, total, distribution[] }"}</code>
+              </div>
+            </div>
+          </div>
+          <div class="process-result">
+            <strong>Resultado:</strong> Objeto con estadisticas completas: promedio, total de ratings,
+            y distribucion de puntuaciones para mostrar graficos.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Otros controladores -->
+    <section class="mb-16">
+      <h2 class="text-2xl font-bold mb-6">Otros Endpoints con Logica</h2>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="mini-card">
+          <h3 class="font-bold mb-2">Ratings</h3>
+          <div class="endpoint-mini">
+            <span class="method post">POST</span>
+            <code>/api/ratings</code>
+          </div>
+          <p class="text-dark-400 text-sm mt-2">
+            <strong>Logica:</strong> Un usuario solo puede tener un rating por contenido.
+            Si ya existe, lo actualiza en lugar de crear uno nuevo.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <h3 class="font-bold mb-2">Helpful</h3>
+          <div class="endpoint-mini">
+            <span class="method post">POST</span>
+            <code>{"/api/ratings/{id}/helpful"}</code>
+          </div>
+          <p class="text-dark-400 text-sm mt-2">
+            <strong>Logica:</strong> Incrementa contador de utilidad. Permite ordenar
+            resenas por las mas utiles para otros usuarios.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <h3 class="font-bold mb-2">Watchlist Check</h3>
+          <div class="endpoint-mini">
+            <span class="method get">GET</span>
+            <code>{"/api/watchlist/{userId}/check/{contentId}"}</code>
+          </div>
+          <p class="text-dark-400 text-sm mt-2">
+            <strong>Logica:</strong> Verifica existencia sin devolver datos completos.
+            Optimizado para UI que solo necesita saber si esta o no.
+          </p>
+        </div>
+
+        <div class="mini-card">
+          <h3 class="font-bold mb-2">Auth Profile</h3>
+          <div class="endpoint-mini">
+            <span class="method get">GET</span>
+            <code>/api/auth/me</code>
+          </div>
+          <p class="text-dark-400 text-sm mt-2">
+            <strong>Logica:</strong> Extrae usuario del token JWT, busca en BD,
+            y devuelve perfil. No recibe ID por parametro (seguridad).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conclusiones -->
+    <section class="mb-16">
+      <div class="conclusion-box">
+        <h2 class="text-2xl font-bold mb-4">Conclusiones</h2>
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="conclusion-item">
+            <div class="conclusion-icon">🔧</div>
+            <h3>REST no es solo CRUD</h3>
+            <p>Las APIs REST pueden implementar cualquier logica de negocio,
+            no estan limitadas a operaciones basicas de base de datos.</p>
+          </div>
+          <div class="conclusion-item">
+            <div class="conclusion-icon">🏗️</div>
+            <h3>Separacion de responsabilidades</h3>
+            <p>Separar CRUD de logica mejora la mantenibilidad y permite
+            evolucionar cada parte independientemente.</p>
+          </div>
+          <div class="conclusion-item">
+            <div class="conclusion-icon">📊</div>
+            <h3>Valor agregado</h3>
+            <p>La logica de negocio transforma datos crudos en informacion
+            util: tendencias, recomendaciones, estadisticas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Link al codigo -->
+    <section class="text-center mb-8">
+      <p class="text-dark-400 mb-4">
+        Revisa el codigo fuente de los controladores para ver la implementacion completa.
+      </p>
+      <div class="flex justify-center gap-4 flex-wrap">
+        <a href="/movies" class="btn btn-primary">Ver Peliculas</a>
+        <a href="/search" class="btn btn-secondary">Probar Busqueda</a>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  /* Diagram Boxes */
+  .diagram-box {
+    @apply px-8 py-4 rounded-xl text-center;
+    min-width: 200px;
+  }
+
+  .diagram-box.client {
+    @apply bg-blue-500/20 border-2 border-blue-500;
+  }
+
+  .diagram-box.api {
+    @apply bg-primary/20 border-2 border-primary;
+  }
+
+  .diagram-box.database {
+    @apply bg-green-500/20 border-2 border-green-500;
+  }
+
+  .diagram-box .icon {
+    @apply text-3xl mb-2;
+  }
+
+  .diagram-box .label {
+    @apply font-bold text-white;
+  }
+
+  .diagram-box .sublabel {
+    @apply text-sm text-dark-400;
+  }
+
+  /* Arrows */
+  .arrow-down {
+    @apply flex flex-col items-center text-dark-500;
+  }
+
+  .arrow-down::after {
+    content: '↓';
+    @apply text-3xl;
+  }
+
+  .arrow-label {
+    @apply text-xs text-dark-500;
+  }
+
+  /* Branch lines */
+  .branch-line {
+    @apply w-1/4 h-8 border-dark-600;
+  }
+
+  .branch-line.left {
+    @apply border-r-2 border-b-2 rounded-br-xl;
+  }
+
+  .branch-line.right {
+    @apply border-l-2 border-b-2 rounded-bl-xl;
+  }
+
+  /* Endpoint Groups */
+  .endpoint-group {
+    @apply bg-dark-800/50 rounded-xl p-6 border;
+  }
+
+  .endpoint-group.crud {
+    @apply border-blue-500/30;
+  }
+
+  .endpoint-group.business {
+    @apply border-primary/30;
+  }
+
+  .group-header {
+    @apply flex items-center gap-3 mb-4 pb-4 border-b border-dark-700;
+  }
+
+  .group-header h3 {
+    @apply font-bold text-white;
+  }
+
+  .badge {
+    @apply px-3 py-1 rounded-full text-xs font-bold uppercase;
+  }
+
+  .badge.crud {
+    @apply bg-blue-500/20 text-blue-400;
+  }
+
+  .badge.business {
+    @apply bg-primary/20 text-primary;
+  }
+
+  /* Endpoints */
+  .endpoint-list {
+    @apply space-y-2;
+  }
+
+  .endpoint {
+    @apply flex items-center gap-2 text-sm py-1;
+  }
+
+  .endpoint code {
+    @apply text-dark-300 flex-1;
+  }
+
+  .endpoint .desc {
+    @apply text-dark-500 text-xs;
+  }
+
+  .method {
+    @apply px-2 py-0.5 rounded text-xs font-bold uppercase;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .method.get {
+    @apply bg-green-500/20 text-green-400;
+  }
+
+  .method.post {
+    @apply bg-blue-500/20 text-blue-400;
+  }
+
+  .method.put {
+    @apply bg-yellow-500/20 text-yellow-400;
+  }
+
+  .method.delete {
+    @apply bg-red-500/20 text-red-400;
+  }
+
+  .group-footer {
+    @apply mt-4 pt-4 border-t border-dark-700 text-center text-dark-400 text-sm;
+  }
+
+  /* Info Cards */
+  .info-card {
+    @apply bg-dark-900 rounded-xl p-6 border border-dark-800;
+  }
+
+  .crud-card {
+    @apply border-l-4 border-l-blue-500;
+  }
+
+  .business-card {
+    @apply border-l-4 border-l-primary;
+  }
+
+  .code-example {
+    @apply bg-dark-950 rounded-lg p-4 overflow-x-auto;
+  }
+
+  .code-example pre {
+    @apply text-sm text-dark-300;
+  }
+
+  .feature-list {
+    @apply space-y-1 text-sm;
+  }
+
+  .feature-list li {
+    @apply text-dark-400 pl-4 relative;
+  }
+
+  .feature-list li::before {
+    content: '•';
+    @apply absolute left-0 text-primary;
+  }
+
+  /* Process Cards */
+  .process-card {
+    @apply bg-dark-900 rounded-xl border border-dark-800 overflow-hidden;
+  }
+
+  .process-header {
+    @apply flex items-center gap-3 p-4 bg-dark-800/50 flex-wrap;
+  }
+
+  .process-header code {
+    @apply text-dark-300 text-sm;
+  }
+
+  .process-title {
+    @apply font-bold text-white ml-auto;
+  }
+
+  .process-body {
+    @apply p-6;
+  }
+
+  .process-diagram {
+    @apply flex flex-wrap items-start gap-4 mb-6;
+  }
+
+  .process-step {
+    @apply flex-1 min-w-[200px] bg-dark-800/50 rounded-lg p-4;
+  }
+
+  .step-number {
+    @apply w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold mb-3;
+  }
+
+  .step-content h4 {
+    @apply font-bold text-white mb-1;
+  }
+
+  .step-content p {
+    @apply text-dark-400 text-sm mb-2;
+  }
+
+  .step-content code.sql {
+    @apply text-xs bg-dark-950 px-2 py-1 rounded text-green-400 block;
+  }
+
+  .process-arrow {
+    @apply text-dark-600 text-2xl self-center hidden md:block;
+  }
+
+  .process-result {
+    @apply bg-primary/10 border border-primary/30 rounded-lg p-4 text-sm text-dark-300;
+  }
+
+  /* Mini Cards */
+  .mini-card {
+    @apply bg-dark-900 rounded-xl p-4 border border-dark-800;
+  }
+
+  .endpoint-mini {
+    @apply flex items-center gap-2;
+  }
+
+  .endpoint-mini code {
+    @apply text-sm text-dark-300;
+  }
+
+  /* Conclusion */
+  .conclusion-box {
+    @apply bg-gradient-to-br from-dark-900 to-primary/10 rounded-2xl p-8 border border-dark-800;
+  }
+
+  .conclusion-item {
+    @apply text-center;
+  }
+
+  .conclusion-icon {
+    @apply text-4xl mb-3;
+  }
+
+  .conclusion-item h3 {
+    @apply font-bold text-white mb-2;
+  }
+
+  .conclusion-item p {
+    @apply text-dark-400 text-sm;
+  }
+</style>

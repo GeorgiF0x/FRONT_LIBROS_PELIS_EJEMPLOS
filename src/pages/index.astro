@@ -1,0 +1,162 @@
+---
+export const prerender = true;
+
+import Layout from '../layouts/Layout.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+---
+
+<Layout title="Inicio">
+  <!-- Hero Section -->
+  <section class="text-center py-12 md:py-20 mb-12 rounded-2xl bg-gradient-to-br from-dark-900 via-dark-900 to-primary/10 border border-dark-800">
+    <h1 class="text-3xl md:text-5xl font-bold mb-4">
+      Descubre tu próxima
+      <span class="text-primary">historia favorita</span>
+    </h1>
+    <p class="text-dark-400 text-lg md:text-xl max-w-2xl mx-auto mb-8 px-4">
+      Explora recomendaciones, puntúa contenido y guarda tu lista de favoritos.
+    </p>
+    <div class="flex flex-col sm:flex-row gap-4 justify-center px-4">
+      <a href="/movies" class="btn btn-primary">Ver Peliculas</a>
+      <a href="/books" class="btn btn-secondary">Ver Libros</a>
+    </div>
+  </section>
+
+  <!-- Trending Section -->
+  <section class="mb-12">
+    <SectionHeader title="Tendencias" icon="🔥" href="/movies" />
+    <div id="trending-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
+      <!-- Skeleton loading -->
+      {Array(6).fill(0).map(() => (
+        <div class="skeleton-card animate-pulse">
+          <div class="aspect-[2/3] bg-dark-800 rounded-t-xl"></div>
+          <div class="p-4 space-y-2">
+            <div class="h-4 bg-dark-800 rounded w-3/4"></div>
+            <div class="h-3 bg-dark-800 rounded w-1/2"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Top Rated Section -->
+  <section class="mb-12">
+    <SectionHeader title="Mejor Valorados" icon="⭐" href="/movies" />
+    <div id="toprated-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
+      {Array(6).fill(0).map(() => (
+        <div class="skeleton-card animate-pulse">
+          <div class="aspect-[2/3] bg-dark-800 rounded-t-xl"></div>
+          <div class="p-4 space-y-2">
+            <div class="h-4 bg-dark-800 rounded w-3/4"></div>
+            <div class="h-3 bg-dark-800 rounded w-1/2"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Recent Section -->
+  <section class="mb-12">
+    <SectionHeader title="Añadidos Recientemente" icon="📅" />
+    <div id="recent-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-6">
+      {Array(6).fill(0).map(() => (
+        <div class="skeleton-card animate-pulse">
+          <div class="aspect-[2/3] bg-dark-800 rounded-t-xl"></div>
+          <div class="p-4 space-y-2">
+            <div class="h-4 bg-dark-800 rounded w-3/4"></div>
+            <div class="h-3 bg-dark-800 rounded w-1/2"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const API_URL = import.meta.env.PUBLIC_API_URL;
+
+  interface Content {
+    id: string;
+    title: string;
+    type: 'MOVIE' | 'BOOK';
+    coverImageUrl: string;
+    releaseYear: number;
+    durationMinutes?: number;
+    pages?: number;
+    authorDirector: string;
+    averageScore: number;
+  }
+
+  function renderCard(content: Content): string {
+    const typeIcon = content.type === 'MOVIE' ? '🎬' : '📚';
+    const duration = content.type === 'MOVIE'
+      ? `${content.durationMinutes} min`
+      : `${content.pages} pag.`;
+    const scoreHtml = content.averageScore > 0
+      ? `<div class="absolute top-2 right-2 bg-dark-950/80 backdrop-blur-sm px-2 py-1 rounded flex items-center gap-1">
+           <span class="text-yellow-400">★</span>
+           <span class="text-sm font-medium">${content.averageScore.toFixed(1)}</span>
+         </div>`
+      : '';
+
+    return `
+      <a href="/content/${content.id}" class="card group block">
+        <div class="relative aspect-[2/3] overflow-hidden">
+          <img
+            src="${content.coverImageUrl || '/placeholder.svg'}"
+            alt="${content.title}"
+            loading="lazy"
+            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <span class="absolute top-2 left-2 bg-dark-950/80 backdrop-blur-sm px-2 py-1 rounded text-sm">
+            ${typeIcon}
+          </span>
+          ${scoreHtml}
+        </div>
+        <div class="p-4">
+          <h3 class="font-semibold text-white truncate group-hover:text-primary transition-colors">
+            ${content.title}
+          </h3>
+          <div class="flex items-center justify-between mt-2 text-dark-400 text-sm">
+            <span>${content.releaseYear}</span>
+            <span>${duration}</span>
+          </div>
+          <p class="text-dark-500 text-sm mt-1 truncate">${content.authorDirector}</p>
+        </div>
+      </a>
+    `;
+  }
+
+  function renderGrid(containerId: string, items: Content[]) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    if (items.length === 0) {
+      container.innerHTML = '<p class="text-dark-400 col-span-full text-center py-8">No hay contenido disponible</p>';
+    } else {
+      container.innerHTML = items.map(renderCard).join('');
+    }
+  }
+
+  async function fetchData() {
+    try {
+      const [trendingRes, topRatedRes, recentRes] = await Promise.all([
+        fetch(`${API_URL}/discover/trending?page=0&size=6`).then(r => r.json()),
+        fetch(`${API_URL}/discover/top-rated?page=0&size=6`).then(r => r.json()),
+        fetch(`${API_URL}/content?page=0&size=6`).then(r => r.json()),
+      ]);
+
+      renderGrid('trending-grid', trendingRes.content || []);
+      renderGrid('toprated-grid', topRatedRes.content || []);
+      renderGrid('recent-grid', recentRes.content || []);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      document.querySelectorAll('[id$="-grid"]').forEach(el => {
+        el.innerHTML = '<p class="text-red-400 col-span-full text-center py-8">Error al cargar. Verifica que el backend este corriendo.</p>';
+      });
+    }
+  }
+
+  // Load on page load and View Transitions
+  fetchData();
+  document.addEventListener('astro:page-load', fetchData);
+</script>

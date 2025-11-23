@@ -1,0 +1,50 @@
+---
+import type { Content } from '../lib/types';
+
+interface Props {
+  content: Content;
+  showType?: boolean;
+}
+
+const { content, showType = true } = Astro.props;
+
+const typeIcon = content.type === 'MOVIE' ? '🎬' : '📚';
+const duration = content.type === 'MOVIE'
+  ? `${content.durationMinutes} min`
+  : `${content.pages} pág.`;
+---
+
+<a href={`/content/${content.id}`} class="card group block">
+  <div class="relative aspect-[2/3] overflow-hidden">
+    <img
+      src={content.coverImageUrl || '/placeholder.svg'}
+      alt={content.title}
+      loading="lazy"
+      class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+    />
+    {showType && (
+      <span class="absolute top-2 left-2 bg-dark-950/80 backdrop-blur-sm px-2 py-1 rounded text-sm">
+        {typeIcon}
+      </span>
+    )}
+    {content.averageScore > 0 && (
+      <div class="absolute top-2 right-2 bg-dark-950/80 backdrop-blur-sm px-2 py-1 rounded flex items-center gap-1">
+        <span class="text-yellow-400">★</span>
+        <span class="text-sm font-medium">{content.averageScore.toFixed(1)}</span>
+      </div>
+    )}
+  </div>
+
+  <div class="p-4">
+    <h3 class="font-semibold text-white truncate group-hover:text-primary transition-colors">
+      {content.title}
+    </h3>
+    <div class="flex items-center justify-between mt-2 text-dark-400 text-sm">
+      <span>{content.releaseYear}</span>
+      <span>{duration}</span>
+    </div>
+    <p class="text-dark-500 text-sm mt-1 truncate">
+      {content.authorDirector}
+    </p>
+  </div>
+</a>

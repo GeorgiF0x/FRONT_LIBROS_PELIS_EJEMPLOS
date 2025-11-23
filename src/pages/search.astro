@@ -1,0 +1,118 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContentGrid from '../components/ContentGrid.astro';
+import { searchContent, getGenres } from '../lib/api';
+import type { Content, Genre } from '../lib/types';
+
+const url = new URL(Astro.request.url);
+const title = url.searchParams.get('title') || '';
+const type = url.searchParams.get('type') as 'MOVIE' | 'BOOK' | null;
+const genreId = url.searchParams.get('genreId') || '';
+const year = url.searchParams.get('year') ? parseInt(url.searchParams.get('year')!) : undefined;
+
+let results: Content[] = [];
+let genres: Genre[] = [];
+let hasSearched = title || type || genreId || year;
+
+try {
+  genres = await getGenres();
+
+  if (hasSearched) {
+    const res = await searchContent({
+      title: title || undefined,
+      type: type || undefined,
+      genreId: genreId || undefined,
+      year,
+      size: 20,
+    });
+    results = res.content || [];
+  }
+} catch (error) {
+  console.error('Error searching:', error);
+}
+---
+
+<Layout title="Buscar">
+  <div class="mb-8">
+    <h1 class="text-3xl md:text-4xl font-bold mb-2">🔍 Buscar</h1>
+    <p class="text-dark-400">Encuentra películas y libros por título, género o año</p>
+  </div>
+
+  <!-- Search Form -->
+  <form method="GET" action="/search" class="bg-dark-900 rounded-2xl p-6 border border-dark-800 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <!-- Title -->
+      <div>
+        <label class="block text-sm text-dark-400 mb-2">Título</label>
+        <input
+          type="text"
+          name="title"
+          value={title}
+          placeholder="Buscar por título..."
+          class="input"
+        />
+      </div>
+
+      <!-- Type -->
+      <div>
+        <label class="block text-sm text-dark-400 mb-2">Tipo</label>
+        <select name="type" class="input">
+          <option value="">Todos</option>
+          <option value="MOVIE" selected={type === 'MOVIE'}>Películas</option>
+          <option value="BOOK" selected={type === 'BOOK'}>Libros</option>
+        </select>
+      </div>
+
+      <!-- Genre -->
+      <div>
+        <label class="block text-sm text-dark-400 mb-2">Género</label>
+        <select name="genreId" class="input">
+          <option value="">Todos</option>
+          {genres.map((g) => (
+            <option value={g.id} selected={genreId === g.id}>{g.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <!-- Year -->
+      <div>
+        <label class="block text-sm text-dark-400 mb-2">Año</label>
+        <input
+          type="number"
+          name="year"
+          value={year || ''}
+          placeholder="Ej: 2023"
+          min="1900"
+          max="2030"
+          class="input"
+        />
+      </div>
+    </div>
+
+    <div class="flex gap-4">
+      <button type="submit" class="btn btn-primary">
+        Buscar
+      </button>
+      <a href="/search" class="btn btn-secondary">
+        Limpiar
+      </a>
+    </div>
+  </form>
+
+  <!-- Results -->
+  {hasSearched ? (
+    <div>
+      <p class="text-dark-400 mb-6">
+        {results.length} resultado{results.length !== 1 ? 's' : ''} encontrado{results.length !== 1 ? 's' : ''}
+      </p>
+      <ContentGrid
+        items={results}
+        emptyMessage="No se encontraron resultados para tu búsqueda."
+      />
+    </div>
+  ) : (
+    <div class="text-center py-12 text-dark-400">
+      <p>Usa los filtros de arriba para buscar contenido</p>
+    </div>
+  )}
+</Layout>

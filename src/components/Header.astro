@@ -1,0 +1,132 @@
+---
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '' } = Astro.props;
+
+const navLinks = [
+  { href: '/', label: 'Inicio' },
+  { href: '/movies', label: 'Películas' },
+  { href: '/books', label: 'Libros' },
+  { href: '/search', label: 'Buscar' },
+  { href: '/api-docs', label: 'API Docs' },
+];
+---
+
+<header class="bg-dark-900 sticky top-0 z-50 border-b border-dark-800">
+  <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-16">
+      <!-- Logo -->
+      <a href="/" class="text-2xl font-bold text-primary">
+        Recomendaciones
+      </a>
+
+      <!-- Desktop Navigation -->
+      <div class="hidden md:flex items-center gap-8">
+        {navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={[
+              'text-dark-300 hover:text-white transition-colors',
+              { 'text-white font-medium': currentPath === link.href }
+            ]}
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+
+      <!-- Auth Section -->
+      <div class="flex items-center gap-4">
+        <a
+          href="/login"
+          id="auth-link"
+          class="text-dark-300 hover:text-white transition-colors"
+        >
+          Login
+        </a>
+        <button
+          id="mobile-menu-btn"
+          class="md:hidden p-2 text-dark-300 hover:text-white"
+          aria-label="Abrir menú"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden pb-4">
+      <div class="flex flex-col gap-2">
+        {navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={[
+              'px-3 py-2 rounded-lg text-dark-300 hover:text-white hover:bg-dark-800 transition-colors',
+              { 'text-white bg-dark-800': currentPath === link.href }
+            ]}
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  </nav>
+</header>
+
+<script>
+  import { createClient } from '@supabase/supabase-js';
+
+  const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
+  const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+  const supabase = createClient(supabaseUrl, supabaseKey);
+
+  function setupHeader() {
+    // Toggle mobile menu
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    menuBtn?.addEventListener('click', () => {
+      mobileMenu?.classList.toggle('hidden');
+    });
+
+    // Update auth link based on session
+    async function updateAuthLink() {
+      const { data: { session } } = await supabase.auth.getSession();
+      const authLink = document.getElementById('auth-link');
+
+      if (authLink) {
+        if (session) {
+          authLink.textContent = 'Mi Perfil';
+          authLink.setAttribute('href', '/profile');
+        } else {
+          authLink.textContent = 'Login';
+          authLink.setAttribute('href', '/login');
+        }
+      }
+    }
+
+    updateAuthLink();
+  }
+
+  // Listen for auth changes globally
+  supabase.auth.onAuthStateChange((event, session) => {
+    const authLink = document.getElementById('auth-link');
+    if (authLink) {
+      if (session) {
+        authLink.textContent = 'Mi Perfil';
+        authLink.setAttribute('href', '/profile');
+      } else {
+        authLink.textContent = 'Login';
+        authLink.setAttribute('href', '/login');
+      }
+    }
+  });
+
+  // Setup on load
+  setupHeader();
+  document.addEventListener('astro:page-load', setupHeader);
+</script>

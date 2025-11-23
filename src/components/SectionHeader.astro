@@ -1,0 +1,22 @@
+---
+interface Props {
+  title: string;
+  icon?: string;
+  href?: string;
+  linkText?: string;
+}
+
+const { title, icon, href, linkText = 'Ver todo' } = Astro.props;
+---
+
+<div class="flex items-center justify-between mb-6">
+  <h2 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+    {icon && <span>{icon}</span>}
+    {title}
+  </h2>
+  {href && (
+    <a href={href} class="text-primary hover:underline text-sm font-medium">
+      {linkText} →
+    </a>
+  )}
+</div>

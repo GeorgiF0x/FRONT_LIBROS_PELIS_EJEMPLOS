@@ -1,0 +1,360 @@
+---
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import Rating from '../../components/Rating.astro';
+import GenreBadge from '../../components/GenreBadge.astro';
+import ContentGrid from '../../components/ContentGrid.astro';
+import SectionHeader from '../../components/SectionHeader.astro';
+import { getContentById, getContentStats, getRecommendations, getRatingsByContent } from '../../lib/api';
+import type { Content, ContentStats, Rating as RatingType } from '../../lib/types';
+
+const { id } = Astro.params;
+
+let content: Content | null = null;
+let stats: ContentStats | null = null;
+let recommendations: Content[] = [];
+let ratings: RatingType[] = [];
+
+try {
+  const [contentRes, statsRes, recsRes, ratingsRes] = await Promise.all([
+    getContentById(id!),
+    getContentStats(id!),
+    getRecommendations(id!, 6),
+    getRatingsByContent(id!, 0, 5),
+  ]);
+  content = contentRes;
+  stats = statsRes;
+  recommendations = recsRes || [];
+  ratings = ratingsRes.content || [];
+} catch (error) {
+  console.error('Error fetching content:', error);
+}
+
+const typeIcon = content?.type === 'MOVIE' ? '🎬' : '📚';
+const typeLabel = content?.type === 'MOVIE' ? 'Película' : 'Libro';
+const duration = content?.type === 'MOVIE'
+  ? `${content.durationMinutes} minutos`
+  : `${content?.pages} páginas`;
+---
+
+<Layout title={content?.title || 'Contenido'}>
+  {content ? (
+    <div>
+      <!-- Hero Section -->
+      <div class="flex flex-col md:flex-row gap-8 mb-12">
+        <!-- Cover Image -->
+        <div class="w-full md:w-80 flex-shrink-0">
+          <img
+            src={content.coverImageUrl || '/placeholder.svg'}
+            alt={content.title}
+            class="w-full rounded-xl shadow-2xl"
+          />
+        </div>
+
+        <!-- Content Info -->
+        <div class="flex-1">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-2xl">{typeIcon}</span>
+            <span class="px-3 py-1 bg-dark-800 rounded-full text-sm text-dark-300">
+              {typeLabel}
+            </span>
+          </div>
+
+          <h1 class="text-3xl md:text-4xl font-bold mb-4">{content.title}</h1>
+
+          <div class="flex items-center gap-4 mb-6">
+            {stats && stats.averageScore > 0 && (
+              <div class="flex items-center gap-2">
+                <Rating score={stats.averageScore} size="lg" />
+                <span class="text-dark-400">({stats.totalRatings} valoraciones)</span>
+              </div>
+            )}
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mb-6 text-dark-400">
+            <div>
+              <span class="block text-dark-500 text-sm">Año</span>
+              <span class="text-white">{content.releaseYear}</span>
+            </div>
+            <div>
+              <span class="block text-dark-500 text-sm">Duración</span>
+              <span class="text-white">{duration}</span>
+            </div>
+            <div>
+              <span class="block text-dark-500 text-sm">{content.type === 'MOVIE' ? 'Director' : 'Autor'}</span>
+              <span class="text-white">{content.authorDirector}</span>
+            </div>
+          </div>
+
+          <!-- Genres -->
+          {content.genres && content.genres.length > 0 && (
+            <div class="flex flex-wrap gap-2 mb-6">
+              {content.genres.map((genre) => (
+                <GenreBadge genre={genre} clickable />
+              ))}
+            </div>
+          )}
+
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-4">
+            <button
+              id="watchlist-btn"
+              data-content-id={content.id}
+              class="btn btn-primary"
+            >
+              ➕ Añadir a Mi Lista
+            </button>
+            <button
+              id="rate-btn"
+              class="btn btn-secondary"
+            >
+              ⭐ Valorar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <section class="mb-12">
+        <h2 class="text-xl font-bold mb-4">Sinopsis</h2>
+        <p class="text-dark-300 leading-relaxed max-w-3xl">
+          {content.description}
+        </p>
+      </section>
+
+      <!-- Rating Modal -->
+      <div id="rating-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div class="bg-dark-900 rounded-2xl p-8 max-w-md w-full border border-dark-800">
+          <h3 class="text-xl font-bold mb-6">Valorar "{content.title}"</h3>
+
+          <div id="rating-stars" class="flex justify-center gap-2 mb-6">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                data-star={star}
+                class="star-btn text-4xl text-dark-600 hover:text-yellow-400 transition-colors"
+              >
+                ★
+              </button>
+            ))}
+          </div>
+
+          <textarea
+            id="review-text"
+            placeholder="Escribe tu reseña (opcional)"
+            class="input h-24 resize-none mb-4"
+          ></textarea>
+
+          <div class="flex gap-4">
+            <button id="cancel-rating" class="btn btn-secondary flex-1">Cancelar</button>
+            <button id="submit-rating" class="btn btn-primary flex-1">Enviar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Reviews -->
+      {ratings.length > 0 && (
+        <section class="mb-12">
+          <h2 class="text-xl font-bold mb-6">Reseñas</h2>
+          <div class="space-y-4">
+            {ratings.map((rating) => (
+              <div class="bg-dark-900 rounded-xl p-6 border border-dark-800">
+                <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-dark-800 rounded-full flex items-center justify-center">
+                      👤
+                    </div>
+                    <div>
+                      <p class="font-medium">{rating.username}</p>
+                      <p class="text-dark-500 text-sm">
+                        {new Date(rating.createdAt).toLocaleDateString('es-ES')}
+                      </p>
+                    </div>
+                  </div>
+                  <Rating score={rating.score} size="sm" showValue={false} />
+                </div>
+                {rating.review && (
+                  <p class="text-dark-300">{rating.review}</p>
+                )}
+                <button
+                  data-rating-id={rating.id}
+                  class="helpful-btn mt-3 text-sm text-dark-500 hover:text-primary transition-colors"
+                >
+                  👍 Útil ({rating.helpfulCount})
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Recommendations -->
+      {recommendations.length > 0 && (
+        <section>
+          <SectionHeader title="También te puede gustar" icon="✨" />
+          <ContentGrid items={recommendations} />
+        </section>
+      )}
+    </div>
+  ) : (
+    <div class="text-center py-20">
+      <h1 class="text-2xl font-bold mb-4">Contenido no encontrado</h1>
+      <p class="text-dark-400 mb-6">El contenido que buscas no existe o ha sido eliminado.</p>
+      <a href="/" class="btn btn-primary">Volver al Inicio</a>
+    </div>
+  )}
+</Layout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+  import { addToWatchlist, removeFromWatchlist, isInWatchlist, createOrUpdateRating, markRatingHelpful } from '../../lib/api';
+
+  const watchlistBtn = document.getElementById('watchlist-btn') as HTMLButtonElement;
+  const rateBtn = document.getElementById('rate-btn');
+  const ratingModal = document.getElementById('rating-modal');
+  const cancelRating = document.getElementById('cancel-rating');
+  const submitRating = document.getElementById('submit-rating');
+  const starButtons = document.querySelectorAll('.star-btn');
+  const reviewText = document.getElementById('review-text') as HTMLTextAreaElement;
+
+  const contentId = watchlistBtn?.dataset.contentId;
+  let selectedScore = 0;
+  let inWatchlist = false;
+
+  // Check auth and watchlist status
+  async function init() {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (session && contentId) {
+      try {
+        const result = await isInWatchlist(session.user.id, contentId);
+        inWatchlist = result.inWatchlist;
+        updateWatchlistButton();
+      } catch (e) {
+        console.error('Error checking watchlist:', e);
+      }
+    }
+  }
+
+  function updateWatchlistButton() {
+    if (watchlistBtn) {
+      watchlistBtn.textContent = inWatchlist ? '✓ En Mi Lista' : '➕ Añadir a Mi Lista';
+      watchlistBtn.classList.toggle('btn-primary', !inWatchlist);
+      watchlistBtn.classList.toggle('btn-secondary', inWatchlist);
+    }
+  }
+
+  // Watchlist toggle
+  watchlistBtn?.addEventListener('click', async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      window.location.href = '/login';
+      return;
+    }
+
+    if (!contentId) return;
+
+    try {
+      if (inWatchlist) {
+        await removeFromWatchlist(session.user.id, contentId);
+      } else {
+        await addToWatchlist(session.user.id, contentId);
+      }
+      inWatchlist = !inWatchlist;
+      updateWatchlistButton();
+    } catch (error) {
+      console.error('Error updating watchlist:', error);
+    }
+  });
+
+  // Rating modal
+  rateBtn?.addEventListener('click', async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      window.location.href = '/login';
+      return;
+    }
+    ratingModal?.classList.remove('hidden');
+  });
+
+  cancelRating?.addEventListener('click', () => {
+    ratingModal?.classList.add('hidden');
+    selectedScore = 0;
+    updateStars();
+  });
+
+  // Star selection
+  starButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedScore = parseInt((btn as HTMLElement).dataset.star || '0');
+      updateStars();
+    });
+
+    btn.addEventListener('mouseenter', () => {
+      const hoverScore = parseInt((btn as HTMLElement).dataset.star || '0');
+      highlightStars(hoverScore);
+    });
+
+    btn.addEventListener('mouseleave', () => {
+      updateStars();
+    });
+  });
+
+  function highlightStars(score: number) {
+    starButtons.forEach((btn, i) => {
+      btn.classList.toggle('text-yellow-400', i < score);
+      btn.classList.toggle('text-dark-600', i >= score);
+    });
+  }
+
+  function updateStars() {
+    highlightStars(selectedScore);
+  }
+
+  // Submit rating
+  submitRating?.addEventListener('click', async () => {
+    if (selectedScore === 0) return;
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session || !contentId) return;
+
+    try {
+      await createOrUpdateRating({
+        userId: session.user.id,
+        contentId,
+        score: selectedScore,
+        review: reviewText?.value || undefined,
+      });
+
+      ratingModal?.classList.add('hidden');
+      window.location.reload();
+    } catch (error) {
+      console.error('Error submitting rating:', error);
+    }
+  });
+
+  // Helpful button
+  document.querySelectorAll('.helpful-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        window.location.href = '/login';
+        return;
+      }
+
+      const ratingId = (btn as HTMLElement).dataset.ratingId;
+      if (!ratingId) return;
+
+      try {
+        await markRatingHelpful(ratingId);
+        const currentCount = parseInt(btn.textContent?.match(/\d+/)?.[0] || '0');
+        btn.textContent = `👍 Útil (${currentCount + 1})`;
+      } catch (error) {
+        console.error('Error marking helpful:', error);
+      }
+    });
+  });
+
+  init();
+</script>

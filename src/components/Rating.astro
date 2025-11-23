@@ -1,0 +1,31 @@
+---
+interface Props {
+  score: number;
+  maxScore?: number;
+  size?: 'sm' | 'md' | 'lg';
+  showValue?: boolean;
+}
+
+const { score, maxScore = 5, size = 'md', showValue = true } = Astro.props;
+
+const sizeClasses = {
+  sm: 'text-sm gap-0.5',
+  md: 'text-base gap-1',
+  lg: 'text-xl gap-1',
+};
+
+const stars = Array.from({ length: maxScore }, (_, i) => i + 1);
+---
+
+<div class={`flex items-center ${sizeClasses[size]}`}>
+  {stars.map((star) => (
+    <span class={star <= Math.round(score) ? 'text-yellow-400' : 'text-dark-600'}>
+      ★
+    </span>
+  ))}
+  {showValue && (
+    <span class="ml-1 text-dark-400">
+      {score.toFixed(1)}
+    </span>
+  )}
+</div>
